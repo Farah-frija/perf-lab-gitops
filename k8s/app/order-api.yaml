@@ -14,8 +14,8 @@ spec:
     spec:
       containers:
         - name: order-api
-          image: order-api:v1
-          imagePullPolicy: IfNotPresent   # image is loaded with `kind load`, never pulled from a registry
+          image: order-api                    # real registry + tag come from kustomization.yaml
+          imagePullPolicy: IfNotPresent   # tags are commit SHAs and never reused, so a cached copy is always right
           ports:
             - { name: http, containerPort: 8000 }
           env:
