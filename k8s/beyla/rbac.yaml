@@ -1,0 +1,33 @@
+# Read-only access to the Kubernetes API.
+# Beyla sees processes (PIDs) in the kernel; the API tells it which pod / deployment / namespace
+# each PID belongs to -> metrics get labels like service_name="order-api" instead of a PID.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: beyla
+  namespace: beyla
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole            # cluster-wide: the watched pods are in another namespace (perf-lab)
+metadata:
+  name: beyla
+rules:
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]                 # pod -> replicaset -> deployment name
+    verbs: ["list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "services", "nodes"]
+    verbs: ["list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: beyla
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: beyla
+subjects:
+  - kind: ServiceAccount
+    name: beyla
+    namespace: beyla

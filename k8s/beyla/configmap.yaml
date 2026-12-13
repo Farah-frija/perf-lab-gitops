@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: beyla-config
+  namespace: beyla
+data:
+  beyla-config.yml: |
+    # WHAT to instrument: only processes running in pods of namespace perf-lab
+    discovery:
+      instrument:
+        - k8s_namespace: perf-lab
+
+    # Add Kubernetes metadata (namespace, deployment, pod) to every metric
+    attributes:
+      kubernetes:
+        enable: true
+
+    # WHICH metrics: "application" = RED histograms
+    #   http_server_request_duration_seconds  (requests received by A and by B)
+    #   http_client_request_duration_seconds  (requests sent by A to B)
+    metrics:
+      features:
+        - application
+
+    # WHERE: Prometheus format on :9090/metrics (TP requirement)
+    prometheus_export:
+      port: 9090
+      path: /metrics
+
+    # Group URL paths into a few route labels -> bounded number of time series
+    routes:
+      unmatched: heuristic

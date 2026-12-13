@@ -1,0 +1,50 @@
+# DaemonSet = exactly one Beyla pod per node. eBPF programs live in the kernel, and there is
+# one kernel per node, so one Beyla per node sees every process on it.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: beyla
+  namespace: beyla
+  labels: { app: beyla }
+spec:
+  selector:
+    matchLabels: { app: beyla }
+  template:
+    metadata:
+      labels: { app: beyla }
+    spec:
+      serviceAccountName: beyla
+      # Share the NODE's process namespace: without it Beyla only sees its own container
+      # and cannot find the order-api / pricing-engine processes.
+      hostPID: true
+      containers:
+        - name: beyla
+          image: grafana/beyla:3.44.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: BEYLA_CONFIG_PATH, value: /config/beyla-config.yml }
+            # Fail loudly at startup if a capability is missing, instead of silently measuring nothing
+            - { name: BEYLA_ENFORCE_SYS_CAPS, value: "true" }
+          ports:
+            - { name: metrics, containerPort: 9090 }
+          securityContext:
+            runAsUser: 0                  # capabilities below are granted to root inside the container
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]               # start from nothing, add only what eBPF needs
+              add:
+                - BPF                 # load eBPF programs and maps into the kernel
+                - PERFMON             # attach kprobes / uprobes (perf events)
+                - SYS_PTRACE          # inspect other processes (/proc/<pid>, their binaries) to place uprobes
+                - DAC_READ_SEARCH     # read other containers' executables to find function offsets
+                - CHECKPOINT_RESTORE  # resolve process info across PID/mount namespaces
+                - NET_RAW             # socket filters for network-level HTTP capture (Beyla docs)
+                - NET_ADMIN           # traffic-control hooks on interfaces (required by the TP)
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { memory: 512Mi }   # no CPU limit: a throttled Beyla would drop events
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: beyla-config }

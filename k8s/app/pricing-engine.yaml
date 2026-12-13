@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing-engine
+  namespace: perf-lab
+  labels: { app: pricing-engine }
+spec:
+  replicas: 1                      # one pod: saturation in Part 4.2 is not hidden by load balancing
+  selector:
+    matchLabels: { app: pricing-engine }
+  template:
+    metadata:
+      labels: { app: pricing-engine }
+    spec:
+      containers:
+        - name: pricing-engine
+          image: pricing-engine:v1
+          imagePullPolicy: IfNotPresent   # image is loaded with `kind load`, never pulled from a registry
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:                            # nominal profile; experiments change these with `kubectl set env`
+            - { name: ERROR_RATE,      value: "0" }
+            - { name: BASE_LATENCY_MS, value: "10" }
+            - { name: SLOW_RATE,       value: "0" }
+            - { name: SLOW_LATENCY_MS, value: "0" }
+            - { name: CPU_ITERATIONS,  value: "5000" }   # ~1 ms of CPU per request
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            # no limits yet: Part 4.2 adds limits.cpu: "100m"
+          # TCP probes, not HTTP: HTTP probes would show up in Beyla's RED metrics as fake traffic
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing-engine            # DNS name used by order-api: http://pricing-engine:8080
+  namespace: perf-lab
+spec:
+  type: ClusterIP                 # internal only: nothing outside the cluster needs to call B
+  selector: { app: pricing-engine }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

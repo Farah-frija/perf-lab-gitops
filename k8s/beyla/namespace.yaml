@@ -1,0 +1,5 @@
+# Beyla lives OUTSIDE perf-lab: it observes the app namespace without instrumenting itself
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: beyla

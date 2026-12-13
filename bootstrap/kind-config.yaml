@@ -1,0 +1,19 @@
+# kind cluster for the perf-lab TP
+# One node = one Docker container running kubelet + containerd.
+# All pods (services + Beyla) share the host (WSL2) kernel -> eBPF sees everything.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: perf-lab
+nodes:
+  - role: control-plane
+    # Expose NodePorts on localhost so k6/browser can reach services without port-forward.
+    #   30080 -> order-api   (k6 target)
+    #   30300 -> Grafana
+    #   30900 -> Prometheus
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+      - containerPort: 30300
+        hostPort: 30300
+      - containerPort: 30900
+        hostPort: 30900

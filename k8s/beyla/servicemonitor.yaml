@@ -1,0 +1,39 @@
+# Service: gives Prometheus a stable thing to discover in front of the Beyla pod(s)
+apiVersion: v1
+kind: Service
+metadata:
+  name: beyla
+  namespace: beyla
+  labels: { app: beyla }
+spec:
+  type: ClusterIP
+  selector: { app: beyla }
+  ports:
+    - { name: metrics, port: 9090, targetPort: metrics }
+---
+# ServiceMonitor: tells the Prometheus Operator "scrape Services labelled app=beyla on port metrics".
+# Picked up because serviceMonitorSelectorNilUsesHelmValues=false (Part 1.2).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: beyla
+  namespace: beyla
+spec:
+  selector:
+    matchLabels: { app: beyla }
+  namespaceSelector:
+    matchNames: [beyla]
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 5s
+      # Keep Beyla's own labels (e.g. service_name) if they clash with labels Prometheus adds
+      honorLabels: true
+      metricRelabelings:
+        # Prometheus would label every series namespace="beyla" (where the TARGET pod runs).
+        # The TP queries filter on namespace="perf-lab" -> copy the app's real namespace over it.
+        - sourceLabels: [k8s_namespace_name]
+          regex: (.+)
+          targetLabel: namespace
+          replacement: $1
+          action: replace

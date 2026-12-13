@@ -1,0 +1,5 @@
+# Dedicated namespace: isolates the app, and lets Beyla/PromQL filter on namespace="perf-lab"
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: perf-lab
