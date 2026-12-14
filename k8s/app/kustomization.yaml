@@ -13,4 +13,4 @@ images:
   newTag: d3b65670c1e6d290dcb4e3fac4df09f81970eb56
 - name: pricing-engine
   newName: ghcr.io/farah-frija/pricing-engine
-  newTag: not-built-yet
+  newTag: d3b65670c1e6d290dcb4e3fac4df09f81970eb56
