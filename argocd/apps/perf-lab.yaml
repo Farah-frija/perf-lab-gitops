@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: perf-lab
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"   # after Beyla: it only sees connections opened after it starts
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # deleting the Application also deletes its resources
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Farah-frija/perf-lab-gitops.git
+    targetRevision: main
+    path: k8s/app                  # has a kustomization.yaml -> Argo CD runs kustomize build on it
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: perf-lab
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    retry:
+      limit: 5
+      backoff: { duration: 10s, factor: 2, maxDuration: 3m }

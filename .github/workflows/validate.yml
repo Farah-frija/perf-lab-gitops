@@ -1,0 +1,37 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]          # also checks the CI bot's tag commits
+
+env:
+  CRD_SCHEMAS: https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kubeconform
+        run: curl -sL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | sudo tar xz -C /usr/local/bin kubeconform
+
+      - name: Dashboard is valid JSON
+        run: jq empty grafana/perf-lab-red.json
+
+      - name: Every folder builds and matches its schema
+        run: |
+          for d in k8s/app k8s/beyla grafana; do
+            echo "== $d"
+            kustomize build "$d" | kubeconform -strict -summary \
+              -schema-location default -schema-location "$CRD_SCHEMAS"
+          done
+          echo "== argocd/"
+          kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" argocd/
+
+      - name: Helm values render
+        run: |
+          helm repo add pc https://prometheus-community.github.io/helm-charts
+          helm template kps pc/kube-prometheus-stack --version 94.2.0 \
+            -f k8s/monitoring/kube-prometheus-stack-values.yaml > /dev/null

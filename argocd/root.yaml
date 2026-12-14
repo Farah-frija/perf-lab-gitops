@@ -1,0 +1,19 @@
+# The ONLY file applied by hand (once, after installing Argo CD):
+#   kubectl apply -f argocd/root.yaml
+# "App of apps": it reads argocd/apps/ and creates the 4 child Applications from there.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Farah-frija/perf-lab-gitops.git
+    targetRevision: main
+    path: argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }   # new file in argocd/apps -> new Application

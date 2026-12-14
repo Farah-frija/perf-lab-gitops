@@ -12,7 +12,18 @@ Source code and image builds live in
 | `k8s/beyla/` | Beyla eBPF DaemonSet, RBAC, config, ServiceMonitor |
 | `k8s/monitoring/` | kube-prometheus-stack Helm values (Prometheus scrape 5s, Grafana) |
 | `grafana/` | `perf-lab-red.json`: the RED dashboard (6 panels), loaded through a ConfigMap |
-| `bootstrap/` | one-time setup: kind cluster config, Argo CD install |
+| `argocd/` | `root.yaml` (applied once) and `apps/`: one Argo CD Application per folder, sync waves 0 → 1 → 2 |
+| `bootstrap/` | one-time setup: kind cluster config, Argo CD install values |
+
+## Starting from zero (3 commands)
+
+```bash
+kind create cluster --config bootstrap/kind-config.yaml
+helm install argocd argo/argo-cd -n argocd --create-namespace -f bootstrap/argocd-values.yaml
+kubectl apply -f argocd/root.yaml
+```
+
+Argo CD then installs monitoring (wave 0), Beyla and the dashboard (wave 1), and the services (wave 2).
 
 ## Changing something
 

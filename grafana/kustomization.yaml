@@ -1,0 +1,12 @@
+# Builds a ConfigMap from perf-lab-red.json: the JSON stays the only copy of the dashboard.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring              # Grafana's sidecar searches its own namespace
+configMapGenerator:
+  - name: perf-lab-red-dashboard
+    files:
+      - perf-lab-red.json
+    options:
+      disableNameSuffixHash: true  # stable name, nothing references it
+      labels:
+        grafana_dashboard: "1"     # the label the Grafana sidecar watches for
