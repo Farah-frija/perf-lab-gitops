@@ -19,7 +19,7 @@
       "id": 1,
       "type": "timeseries",
       "title": "Rate (requests/s)",
-      "description": "How much traffic each service handles. Both lines should overlap: one pricing call per order.",
+      "description": "How much traffic each service handles. Both lines should overlap: one pricing call per order.\n\n**Formula:** `rate(count[1m])` = (counter now − counter 1 min ago) ÷ 60 s, per service.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -64,7 +64,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Errors (% of requests, 5xx)",
-      "description": "Share of server responses with a 5xx status. Shows 0 when there are no errors.",
+      "description": "Share of server responses with a 5xx status. Shows 0 when there are no errors.\n\n**Formula:** 100 × `rate(5xx count[1m])` ÷ `rate(all count[1m])`. The `or … * 0` part turns \"no 5xx series\" into 0 instead of an empty panel.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -109,7 +109,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Duration p50 / p99",
-      "description": "Percentiles estimated from histogram buckets (precision = bucket width).",
+      "description": "Percentiles estimated from histogram buckets (precision = bucket width).\n\n**Formula:** `rate(bucket[1m])` = how many requests fell in each latency bucket (≤ 5 ms, ≤ 10 ms, …) during the last minute. `histogram_quantile(0.99, …)` finds the bucket under which 99 % of them are, then interpolates inside it.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -163,7 +163,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Duration average",
-      "description": "Seconds spent per second / requests per second. Used by the breakdown panel.",
+      "description": "Seconds spent per second / requests per second. Used by the breakdown panel.\n\n**Formula:** `rate(sum[1m])` ÷ `rate(count[1m])` = seconds spent in the last minute ÷ requests in the last minute = average seconds per request.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -208,7 +208,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Where order-api's time goes (averages, stacked)",
-      "description": "T_internal(A) = T_server(A) - T_client(A->B); network = T_client(A->B) - T_server(B). Averages only: percentiles cannot be subtracted.",
+      "description": "T_internal(A) = T_server(A) - T_client(A->B); network = T_client(A->B) - T_server(B). Averages only: percentiles cannot be subtracted.\n\nEach T = `rate(sum[1m])` ÷ `rate(count[1m])` (average over the last minute).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -274,7 +274,7 @@
       "id": 6,
       "type": "timeseries",
       "title": "Who started the errors?",
-      "description": "If both lines overlap, order-api only passes on errors received from pricing-engine.",
+      "description": "If both lines overlap, order-api only passes on errors received from pricing-engine.\n\n**Formula:** both lines are `rate(5xx count[1m])`: one on order-api's server side (errors it sent to k6), one on its client side (errors it received from pricing-engine).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -308,6 +308,235 @@
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
+          "custom": {
+            "fillOpacity": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Raw vs windowed (learning, order-api only)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Raw counter: total requests since start",
+      "description": "What Prometheus really stores: a running total that only goes up (it restarts at 0 if the pod restarts).\n\n**Formula:** `http_server_request_duration_seconds_count{service_name=\"order-api\"}` — no function, no window. The slope of this line is the request rate.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(http_server_request_duration_seconds_count{service_name=\"order-api\"})",
+          "legendFormat": "total requests (raw counter)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Same counter, 3 windows: rate[15s] vs [1m] vs [5m]",
+      "description": "Each line = (counter at the newest point − counter at the oldest point in the window) ÷ time between them.\n\n- **15s**: ~3 points → reacts fast, jumpy\n- **1m**: ~12 points → smooth, lags up to 1 min (used by the RED panels)\n- **5m**: ~60 points → very smooth, lags up to 5 min",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_count{service_name=\"order-api\"}[15s]))",
+          "legendFormat": "rate[15s] = Δcount ÷ 15 s"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_count{service_name=\"order-api\"}[1m]))",
+          "legendFormat": "rate[1m] = Δcount ÷ 60 s"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_count{service_name=\"order-api\"}[5m]))",
+          "legendFormat": "rate[5m] = Δcount ÷ 300 s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Average latency: since start vs last 1 min",
+      "description": "**Since start:** `sum ÷ count` on the raw counters = total seconds spent ÷ total requests, since the pod started. Old requests weigh as much as new ones, so it barely moves.\n\n**Last 1 min:** `rate(sum[1m]) ÷ rate(count[1m])` = seconds spent in the last minute ÷ requests in the last minute. Reacts to changes within ~1 min.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(http_server_request_duration_seconds_sum{service_name=\"order-api\"}) / sum(http_server_request_duration_seconds_count{service_name=\"order-api\"})",
+          "legendFormat": "since start = total seconds ÷ total requests"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_sum{service_name=\"order-api\"}[1m])) / sum(rate(http_server_request_duration_seconds_count{service_name=\"order-api\"}[1m]))",
+          "legendFormat": "last 1m = seconds in 1m ÷ requests in 1m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "p99 latency: since start vs last 1 min",
+      "description": "A histogram = one counter per bucket: how many requests took ≤ 5 ms, ≤ 10 ms, …\n\n**Since start:** `histogram_quantile(0.99, raw buckets)` = p99 of every request since the pod started. A new slow tail hides among thousands of old fast requests.\n\n**Last 1 min:** `histogram_quantile(0.99, rate(buckets[1m]))` = p99 of only the requests of the last minute. A new slow tail shows within ~1 min.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 33,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (http_server_request_duration_seconds_bucket{service_name=\"order-api\"}))",
+          "legendFormat": "since start = p99 of all requests ever"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service_name=\"order-api\"}[1m])))",
+          "legendFormat": "last 1m = p99 of the last minute's requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
           "custom": {
             "fillOpacity": 0
           }
