@@ -20,9 +20,9 @@ spec:
             - { name: http, containerPort: 8080 }
           env:                            # experiments change these by Git commit (Argo CD selfHeal undoes kubectl set env)
             - { name: ERROR_RATE,      value: "0" }      # Part 3 used 0.10 (10 % HTTP 500)
-            - { name: BASE_LATENCY_MS, value: "10" }
-            - { name: SLOW_RATE,       value: "0" }
-            - { name: SLOW_LATENCY_MS, value: "0" }
+            - { name: BASE_LATENCY_MS, value: "15" }     # Part 4.1: 95 % at 15 ms
+            - { name: SLOW_RATE,       value: "0.05" }   # Part 4.1: 5 % slow
+            - { name: SLOW_LATENCY_MS, value: "600" }    # Part 4.1: slow = 600 ms
             - { name: CPU_ITERATIONS,  value: "5000" }   # ~1 ms of CPU per request
           resources:
             requests: { cpu: 50m, memory: 32Mi }
