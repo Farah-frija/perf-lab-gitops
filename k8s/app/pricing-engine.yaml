@@ -19,7 +19,7 @@ spec:
           ports:
             - { name: http, containerPort: 8080 }
           env:                            # experiments change these by Git commit (Argo CD selfHeal undoes kubectl set env)
-            - { name: ERROR_RATE,      value: "0.10" }   # Part 3: 10 % HTTP 500
+            - { name: ERROR_RATE,      value: "0" }      # Part 3 used 0.10 (10 % HTTP 500)
             - { name: BASE_LATENCY_MS, value: "10" }
             - { name: SLOW_RATE,       value: "0" }
             - { name: SLOW_LATENCY_MS, value: "0" }
