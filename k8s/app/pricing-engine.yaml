@@ -18,8 +18,8 @@ spec:
           imagePullPolicy: IfNotPresent   # tags are commit SHAs and never reused, so a cached copy is always right
           ports:
             - { name: http, containerPort: 8080 }
-          env:                            # nominal profile; experiments change these with `kubectl set env`
-            - { name: ERROR_RATE,      value: "0" }
+          env:                            # experiments change these by Git commit (Argo CD selfHeal undoes kubectl set env)
+            - { name: ERROR_RATE,      value: "0.10" }   # Part 3: 10 % HTTP 500
             - { name: BASE_LATENCY_MS, value: "10" }
             - { name: SLOW_RATE,       value: "0" }
             - { name: SLOW_LATENCY_MS, value: "0" }
